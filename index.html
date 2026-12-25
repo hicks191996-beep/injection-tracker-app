@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090d18">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Injection Tracker">
+  <title>Injection Tracker</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070b14;
+      --panel: #101725;
+      --panel-2: #131d2f;
+      --line: #263149;
+      --text: #f6f8fc;
+      --muted: #94a0b5;
+      --cyan: #35d4f5;
+      --violet: #b89cff;
+      --green: #56d79b;
+      --rose: #fb7185;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overscroll-behavior: none;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .app {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background: linear-gradient(180deg, #090d18 0%, #080d17 100%);
+    }
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 76px;
+      padding: calc(env(safe-area-inset-top) + 12px) 16px 10px;
+      border-bottom: 1px solid rgba(38,49,73,.7);
+      background: rgba(7,11,20,.94);
+      backdrop-filter: blur(18px);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      display:grid; place-items:center;
+      width:42px; height:42px; border-radius:14px;
+      color:var(--cyan); border:1px solid rgba(53,212,245,.28);
+      background:#111a2c; box-shadow:0 8px 24px rgba(0,0,0,.22);
+    }
+    .brand-icon svg { width:22px; }
+    .brand h1 { margin:0; font-size:15px; letter-spacing:-.2px; }
+    .status { margin-top:5px; color:var(--muted); font-size:10px; }
+    .install-btn {
+      min-height:38px; padding:0 12px; border-radius:12px;
+      border:1px solid var(--line); background:#11192a; color:var(--cyan);
+      font-size:11px; font-weight:800;
+    }
+    main { padding:14px 14px calc(92px + env(safe-area-inset-bottom)); }
+    .view { display:none; }
+    .view.active { display:block; }
+    .stack { display:flex; flex-direction:column; gap:12px; }
+    .card {
+      border:1px solid var(--line); border-radius:18px;
+      background:var(--panel); padding:14px;
+    }
+    .card.cyan { border-color:rgba(53,212,245,.35); }
+    .card.violet { border-color:rgba(184,156,255,.35); }
+    .card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+    .title { display:flex; align-items:center; gap:8px; font-size:16px; font-weight:850; }
+    .dot { width:9px; height:9px; border-radius:50%; background:var(--cyan); }
+    .dot.violet { background:var(--violet); }
+    .meta {
+      display:inline-block; margin-top:8px; max-width:260px;
+      border:1px solid rgba(53,212,245,.18); border-radius:8px;
+      background:rgba(53,212,245,.07); color:#86dcef;
+      padding:5px 7px; font-size:10px; font-weight:700;
+    }
+    .meta.violet { color:#d1c3ff; border-color:rgba(184,156,255,.22); background:rgba(184,156,255,.08); }
+    .dose { text-align:right; }
+    .dose strong { display:block; color:var(--cyan); font-size:20px; }
+    .dose.violet strong { color:var(--violet); }
+    .dose span { display:block; margin-top:4px; color:var(--muted); font-size:10px; }
+    .info-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px; }
+    .info {
+      min-width:0; border:1px solid rgba(38,49,73,.8); border-radius:12px;
+      background:#09101d; padding:9px 10px;
+    }
+    .info.accent { border-color:rgba(53,212,245,.28); }
+    .info.accent.violet { border-color:rgba(184,156,255,.32); }
+    .info small { display:block; color:#7e899e; font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.7px; }
+    .info strong { display:block; margin-top:4px; font-size:12px; }
+    .actions { display:flex; gap:8px; margin-top:12px; }
+    .primary, .secondary {
+      min-height:48px; border-radius:13px; border:0; font-size:12px; font-weight:850;
+    }
+    .primary { flex:1; background:var(--cyan); color:#07101a; }
+    .primary.violet { background:var(--violet); }
+    .secondary { min-width:92px; border:1px solid var(--line); background:#172135; color:#e9edf5; }
+    .section-title { margin:0; color:#cbd4e3; font-size:11px; letter-spacing:.7px; text-transform:uppercase; }
+    .row { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .upcoming { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+    .upcoming-item {
+      width:100%; display:flex; align-items:center; justify-content:space-between;
+      min-height:54px; border:1px solid rgba(38,49,73,.85); border-radius:12px;
+      background:#09101d; color:var(--text); padding:8px 10px; text-align:left;
+    }
+    .upcoming-item b { font-size:12px; }
+    .upcoming-item span { display:block; margin-top:3px; color:var(--muted); font-size:10px; }
+    .nav {
+      position:fixed; z:30; bottom:0; left:50%; transform:translateX(-50%);
+      width:100%; max-width:480px;
+      display:grid; grid-template-columns:repeat(5,1fr); gap:3px;
+      padding:7px 7px calc(7px + env(safe-area-inset-bottom));
+      border-top:1px solid rgba(38,49,73,.9);
+      background:rgba(7,11,20,.96); backdrop-filter:blur(18px);
+    }
+    .nav-btn {
+      min-height:54px; border:0; border-radius:13px;
+      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+      background:transparent; color:#718096; font-size:9px; font-weight:800;
+    }
+    .nav-btn svg { width:18px; height:18px; }
+    .nav-btn.active { background:#11192a; color:var(--cyan); }
+    .calendar-head { display:grid; grid-template-columns:42px 1fr 42px; align-items:center; margin-bottom:12px; }
+    .calendar-head h2 { margin:0; text-align:center; font-size:14px; }
+    .icon-btn { width:42px; height:42px; border:1px solid var(--line); border-radius:12px; background:#09101d; color:#dce3ef; }
+    .weekdays, .calendar-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+    .weekdays { margin-bottom:5px; color:#6f7b91; font-size:9px; text-align:center; }
+    .calendar-grid button {
+      min-height:52px; border:1px solid rgba(38,49,73,.8); border-radius:11px;
+      background:#09101d; color:#dbe2ee; font-size:11px; font-weight:800;
+    }
+    .calendar-grid button.today { border-color:rgba(53,212,245,.55); background:rgba(53,212,245,.12); }
+    .calc-toggle { display:grid; grid-template-columns:1fr 1fr; gap:5px; padding:5px; }
+    .seg { min-height:42px; border:0; border-radius:11px; background:transparent; color:var(--muted); font-size:12px; font-weight:800; }
+    .seg.active { background:#172135; color:#fff; box-shadow:0 4px 14px rgba(0,0,0,.18); }
+    .label { display:block; margin-bottom:6px; color:#8793a7; font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.6px; }
+    .fields { display:grid; grid-template-columns:repeat(2,1fr); gap:9px; }
+    .preset-row { display:flex; gap:7px; overflow-x:auto; margin-top:10px; padding-bottom:2px; scrollbar-width:none; }
+    .preset-row::-webkit-scrollbar { display:none; }
+    .preset {
+      flex:0 0 auto; min-height:34px; border:1px solid var(--line); border-radius:10px;
+      background:#09101d; color:#dce3ef; padding:0 10px; font-size:10px; font-weight:800;
+    }
+    .checklist { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+    .checklist div { border:1px solid var(--line); border-radius:11px; background:#09101d; padding:9px 10px; color:#b9c3d3; font-size:11px; line-height:1.45; }
+    .checklist b { color:#fff; }
+    .field input, .field select {
+      width:100%; height:44px; border:1px solid var(--line); border-radius:11px;
+      background:#09101d; color:#fff; padding:0 11px; outline:none;
+    }
+    .field input:focus, .field select:focus { border-color:var(--cyan); }
+    .output { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin-top:12px; }
+    .output div { border:1px solid var(--line); border-radius:11px; background:#09101d; padding:9px 5px; text-align:center; }
+    .output strong { display:block; font-size:13px; }
+    .output span { display:block; margin-top:3px; color:var(--muted); font-size:9px; }
+    .history-row { display:flex; align-items:center; justify-content:space-between; gap:10px; border:1px solid var(--line); border-radius:12px; background:#09101d; padding:11px; }
+    .history-row strong { display:block; font-size:12px; }
+    .history-row small { display:block; margin-top:4px; color:var(--muted); font-size:10px; }
+    .sheet {
+      position:fixed; z:50; inset:0; display:none; align-items:flex-end;
+      background:rgba(0,0,0,.72); backdrop-filter:blur(5px);
+    }
+    .sheet.open { display:flex; }
+    .sheet-panel {
+      width:100%; max-width:480px; max-height:88dvh; margin:0 auto;
+      overflow:auto; border:1px solid var(--line); border-bottom:0;
+      border-radius:24px 24px 0 0; background:var(--panel);
+      padding:14px 16px calc(20px + env(safe-area-inset-bottom));
+      animation:slide .22s ease-out;
+    }
+    @keyframes slide { from { transform:translateY(30px); opacity:.5 } }
+    .handle { width:40px; height:4px; margin:0 auto 14px; border-radius:99px; background:#3a465d; }
+    .sheet-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+    .sheet-head h3 { margin:0; font-size:14px; }
+    .close { width:36px; height:36px; border:0; border-radius:50%; background:#1a2437; color:#fff; }
+    .toast {
+      position:fixed; z:70; top:calc(env(safe-area-inset-top) + 78px); left:50%;
+      transform:translate(-50%, -12px); opacity:0; pointer-events:none;
+      min-width:min(280px,86vw); border:1px solid var(--line); border-radius:12px;
+      background:#11192a; color:#fff; padding:12px 14px; text-align:center;
+      font-size:12px; font-weight:800; transition:.2s;
+    }
+    .toast.show { transform:translate(-50%,0); opacity:1; }
+    .install-banner {
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      margin-bottom:12px; border:1px solid rgba(53,212,245,.28); border-radius:14px;
+      background:rgba(53,212,245,.07); padding:10px;
+    }
+    .install-banner strong { display:block; font-size:12px; }
+    .install-banner span { display:block; margin-top:3px; color:#9da9bb; font-size:10px; }
+    .install-banner button { flex:0 0 auto; min-height:38px; border:0; border-radius:10px; background:var(--cyan); color:#07101a; padding:0 12px; font-size:11px; font-weight:850; }
+    .install-modal {
+      position:fixed; z:60; inset:0; display:none; align-items:flex-end;
+      background:rgba(0,0,0,.76); backdrop-filter:blur(6px);
+    }
+    .install-modal.open { display:flex; }
+    .install-panel {
+      width:100%; max-width:480px; margin:0 auto;
+      border:1px solid var(--line); border-bottom:0; border-radius:24px 24px 0 0;
+      background:var(--panel); padding:14px 16px calc(20px + env(safe-area-inset-bottom));
+      animation:slide .22s ease-out;
+    }
+    .install-panel p { margin:0; color:#adb8ca; font-size:12px; line-height:1.55; }
+    .install-panel ol { margin:12px 0 0; padding-left:20px; color:#dbe2ee; font-size:12px; line-height:1.7; }
+    .install-panel strong { color:#fff; }
+    @media (min-width:700px) {
+      body { background:#03060c; }
+      .app { min-height:100dvh; border-left:1px solid #151d2c; border-right:1px solid #151d2c; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2l4 4M17 7l3-3M19 9l-10 10c-1 1-3 1-4 0l-1-1c-1-1-1-3 0-4L15 5M9 11l4 4M5 19l-3 3"/></svg>
+        </div>
+        <div><h1>Injection Tracker</h1><div class="status" id="status">Ready · Stored on device</div></div>
+      </div>
+      <button class="install-btn" id="installBtn">Install</button>
+    </header>
+
+    <main>
+      <section class="view active" data-view="today">
+        <div class="stack">
+          <div class="install-banner" id="installBanner">
+            <div><strong>Add to Home Screen</strong><span>Use it like a real app, offline</span></div>
+            <button type="button" id="installBannerBtn">Install</button>
+          </div>
+          <article class="card cyan">
+            <div class="card-head">
+              <div><div class="title"><span class="dot"></span>Testosterone</div><span class="meta">27G 1/2" · 1 mL syringe</span></div>
+              <div class="dose"><strong id="testDose">16 u</strong><span id="testInterval">Every 2 days</span></div>
+            </div>
+            <div class="info-grid">
+              <div class="info"><small>Next due</small><strong id="testDue">Sat, Dec 26</strong></div>
+              <div class="info accent"><small>Next site</small><strong id="testSite">Left Glute</strong></div>
+            </div>
+            <div class="actions">
+              <button class="primary" data-log="test">✓ &nbsp;Log Dose</button>
+              <button class="secondary" data-override="test">Override</button>
+            </div>
+          </article>
+
+          <article class="card violet">
+            <div class="card-head">
+              <div><div class="title"><span class="dot violet"></span>Reta</div><span class="meta violet">31G 1/2" · 0.5 mL U-100</span></div>
+              <div class="dose violet"><strong id="retaDose">0.7 u</strong><span id="retaInterval">Every 4 days</span></div>
+            </div>
+            <div class="info-grid">
+              <div class="info"><small>Next due</small><strong id="retaDue">Sun, Dec 27</strong></div>
+              <div class="info accent violet"><small>Next site</small><strong id="retaSite">Right Abdomen</strong></div>
+            </div>
+            <div class="actions">
+              <button class="primary violet" data-log="reta">✓ &nbsp;Log Dose</button>
+              <button class="secondary" data-override="reta">Override</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="row"><h2 class="section-title">Upcoming Schedule</h2><button class="install-btn" data-go="calendar">Open</button></div>
+            <div class="upcoming" id="upcoming"></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" data-view="calendar">
+        <article class="card">
+          <div class="calendar-head">
+            <button class="icon-btn" id="prevMonth" aria-label="Previous month">‹</button>
+            <h2 id="monthTitle">December 2026</h2>
+            <button class="icon-btn" id="nextMonth" aria-label="Next month">›</button>
+          </div>
+          <div class="weekdays"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+          <div class="calendar-grid" id="calendarGrid"></div>
+        </article>
+      </section>
+
+      <section class="view" data-view="calc">
+        <div class="stack">
+          <div class="card calc-toggle">
+            <button class="seg active" data-calc="reconst">Reconstitution</button>
+            <button class="seg" data-calc="dose">Dose Calculator</button>
+          </div>
+          <article class="card" id="reconstPanel">
+            <h2 class="section-title">Reconstitution Calculator</h2>
+            <div class="preset-row" id="reconstPresets">
+              <button class="preset" type="button" data-vial="5" data-bac="1" data-dose="0.7" data-unit="mg">Reta 5 mg</button>
+              <button class="preset" type="button" data-vial="10" data-bac="2" data-dose="0.7" data-unit="mg">Reta 10 mg</button>
+              <button class="preset" type="button" data-vial="5" data-bac="2" data-dose="2" data-unit="mg">Tesamorelin 5 mg</button>
+              <button class="preset" type="button" data-vial="5" data-bac="2" data-dose="250" data-unit="mcg">BPC-157 5 mg</button>
+              <button class="preset" type="button" data-vial="5" data-bac="2" data-dose="2.5" data-unit="mg">TB-500 5 mg</button>
+            </div>
+            <div class="fields" style="margin-top:12px">
+              <label class="field"><span class="label">Vial strength (mg)</span><input id="vialMg" type="number" value="10" min="0.1" step="0.5"></label>
+              <label class="field"><span class="label">BAC water (mL)</span><input id="bacMl" type="number" value="2" min="0.1" step="0.1"></label>
+            </div>
+            <div class="fields" style="margin-top:9px">
+              <label class="field"><span class="label">Target dose</span><input id="targetDose" type="number" value="0.7" min="0.01" step="0.05"></label>
+              <label class="field"><span class="label">Unit</span><select id="doseUnit"><option value="mg">mg</option><option value="mcg">mcg</option></select></label>
+            </div>
+            <div class="output">
+              <div><strong id="concentration">5 mg/mL</strong><span>Concentration</span></div>
+              <div><strong id="units">14 IU</strong><span>U-100 units</span></div>
+              <div><strong id="dosesPerVial">14.3</strong><span>Doses / vial</span></div>
+            </div>
+            <button class="primary violet" id="syncReta" style="width:100%;margin-top:12px">Sync Units to Reta</button>
+            <div class="checklist">
+              <div><b>1. Sanitize:</b> Swab both rubber stoppers with alcohol and let them air dry.</div>
+              <div><b>2. Add BAC water:</b> Draw the selected volume, then aim the stream down the vial wall.</div>
+              <div><b>3. Mix gently:</b> Roll or swirl; do not shake.</div>
+              <div><b>4. Store:</b> Refrigerate at 2°C–8°C and do not freeze.</div>
+            </div>
+          </article>
+          <article class="card" id="dosePanel" style="display:none">
+            <h2 class="section-title">Testosterone Calculator</h2>
+            <div class="fields" style="margin-top:12px">
+              <label class="field"><span class="label">Concentration</span><input id="testConc" type="number" value="200" min="1"></label>
+              <label class="field"><span class="label">Dose (units)</span><input id="testUnits" type="number" value="16" min="0"></label>
+            </div>
+            <div class="output">
+              <div><strong id="testVolume">0.16 mL</strong><span>Volume</span></div>
+              <div><strong id="testMg">32 mg</strong><span>Dose</span></div>
+              <div><strong id="testVialDoses">62.5</strong><span>Doses / vial</span></div>
+            </div>
+            <button class="primary" id="syncTest" style="width:100%;margin-top:12px">Sync Units to Testosterone</button>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" data-view="history">
+        <div class="stack">
+          <article class="card">
+            <h2 class="section-title">Completed Injections</h2>
+            <div class="stack" id="historyList" style="margin-top:12px"></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" data-view="settings">
+        <div class="stack">
+          <article class="card">
+            <h2 class="section-title">Schedule & Dosages</h2>
+            <div class="fields" style="margin-top:12px">
+              <label class="field"><span class="label">Test dose (units)</span><input id="testSetting" type="number" value="16" min="0.1" step="0.5"></label>
+              <label class="field"><span class="label">Test interval (days)</span><input id="testIntervalSetting" type="number" value="2" min="1"></label>
+              <label class="field"><span class="label">Reta dose (units)</span><input id="retaSetting" type="number" value="0.7" min="0.1" step="0.1"></label>
+              <label class="field"><span class="label">Reta interval (days)</span><input id="retaIntervalSetting" type="number" value="4" min="1"></label>
+            </div>
+            <button class="primary" id="saveSettings" style="width:100%;margin-top:12px">Save Settings</button>
+          </article>
+          <article class="card">
+            <h2 class="section-title">Backup</h2>
+            <button class="primary" id="exportJson" style="width:100%;margin-top:12px">Export Backup</button>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <nav class="nav" aria-label="Primary">
+      <button class="nav-btn active" data-tab="today" aria-label="Today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Today</span></button>
+      <button class="nav-btn" data-tab="calendar" aria-label="Calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg><span>Calendar</span></button>
+      <button class="nav-btn" data-tab="calc" aria-label="Calculators"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v5l-6 10a2 2 0 002 3h12a2 2 0 002-3l-6-10V3"/></svg><span>Calculators</span></button>
+      <button class="nav-btn" data-tab="history" aria-label="History"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>History</span></button>
+      <button class="nav-btn" data-tab="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 00-.1-1l2-1.5-2-3.5-2.4 1a8 8 0 00-1.7-1L14.5 3h-5l-.3 3a8 8 0 00-1.7 1l-2.4-1-2 3.5L5 11a7 7 0 000 2l-2 1.5 2 3.5 2.4-1a8 8 0 001.7 1l.3 3h5l.3-3a8 8 0 001.7-1l2.4 1 2-3.5-2-1.5a7 7 0 00.1-1z"/></svg><span>Settings</span></button>
+    </nav>
+  </div>
+
+  <div class="sheet" id="sheet">
+    <div class="sheet-panel">
+      <div class="handle"></div>
+      <div class="sheet-head"><h3 id="sheetTitle">Injection</h3><button class="close" id="closeSheet">×</button></div>
+      <div class="stack" id="sheetBody"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast">Saved</div>
+  <div class="install-modal" id="installModal" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+    <div class="install-panel">
+      <div class="handle"></div>
+      <div class="sheet-head"><h3 id="installTitle">Add Injection Tracker to Home Screen</h3><button class="close" id="closeInstallModal">×</button></div>
+      <p id="installDescription">Install it as an app for full-screen, offline use.</p>
+      <ol id="installInstructions">
+        <li><strong>iPhone / iPad:</strong> Open in Safari, tap Share, then choose <strong>Add to Home Screen</strong>.</li>
+        <li><strong>Android:</strong> Open in Chrome, tap the three-dot menu, then choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
+      </ol>
+      <button class="primary" id="installNowBtn" style="width:100%;margin-top:14px">Install App</button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE='injection-tracker-mobile-v1';
+    const TEST_START='2026-12-24', RETA_START='2026-12-27';
+    const TEST_SITES=['Right Quad','Left Glute','Left Quad','Right Glute'];
+    const RETA_SITES=['Right Abdomen','Left Abdomen'];
+    const defaultState={dosages:{test:16,reta:.7},intervals:{test:2,reta:4},logs:{
+      'test-2026-12-24':{date:'2026-12-24',type:'test',site:'Right Quad',dose:'16 units',timestamp:Date.now()}
+    }};
+    function load(){try{return {...defaultState,...JSON.parse(localStorage.getItem(STORAGE)||'{}'),dosages:{...defaultState.dosages,...JSON.parse(localStorage.getItem(STORAGE)||'{}').dosages},intervals:{...defaultState.intervals,...JSON.parse(localStorage.getItem(STORAGE)||'{}').intervals},logs:{...defaultState.logs,...JSON.parse(localStorage.getItem(STORAGE)||'{}').logs}}}catch{return structuredClone(defaultState)}}
+    let state=load();
+    let calYear=2026,calMonth=11;
+    let deferredPrompt=null;
+    const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
+    function save(){localStorage.setItem(STORAGE,JSON.stringify(state))}
+    function parse(s){let[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)}
+    function iso(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+    function add(s,n){let d=parse(s);d.setDate(d.getDate()+n);return iso(d)}
+    function short(s){return parse(s).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}
+    function diff(a,b){return Math.round((parse(b)-parse(a))/864e5)}
+    function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e.timer);e.timer=setTimeout(()=>e.classList.remove('show'),1800)}
+    function nextDue(type){
+      const start=type==='test'?TEST_START:RETA_START,interval=state.intervals[type];
+      for(let i=0;i<365;i++){let d=add(start,i*interval);if(!state.logs[`${type}-${d}`])return d}
+      return start;
+    }
+    function rotation(type){
+      const sites=type==='test'?TEST_SITES:RETA_SITES;
+      const logs=Object.values(state.logs).filter(l=>l.type===type).sort((a,b)=>a.date.localeCompare(b.date));
+      if(!logs.length)return {next:sites[0]};
+      const i=sites.indexOf(logs.at(-1).site);
+      return {next:sites[(i+1)%sites.length]};
+    }
+    function scheduleDays(start,end){
+      let out=[];
+      for(let d=start;d<=end;d=add(d,1)){
+        if(diff(TEST_START,d)%state.intervals.test===0&&d>=TEST_START)out.push({date:d,type:'test',name:'Testosterone',dose:state.dosages.test+' units'});
+        if(diff(RETA_START,d)%state.intervals.reta===0&&d>=RETA_START)out.push({date:d,type:'reta',name:'Reta',dose:state.dosages.reta+' units'});
+      }
+      return out;
+    }
+    function renderHome(){
+      $('#testDose').textContent=state.dosages.test+' u';$('#testInterval').textContent='Every '+state.intervals.test+' days';
+      $('#retaDose').textContent=state.dosages.reta+' u';$('#retaInterval').textContent='Every '+state.intervals.reta+' days';
+      $('#testDue').textContent=short(nextDue('test'));$('#testSite').textContent=rotation('test').next;
+      $('#retaDue').textContent=short(nextDue('reta'));$('#retaSite').textContent=rotation('reta').next;
+      const due=scheduleDays(TEST_START,add(TEST_START,14)).filter(x=>!state.logs[`${x.type}-${x.date}`]).slice(0,5);
+      $('#upcoming').innerHTML=due.map(x=>`<button class="upcoming-item" data-open="${x.date}"><div><b>${x.name} · ${x.dose}</b><span>${short(x.date)}</span></div><strong style="color:${x.type==='test'?'var(--cyan)':'var(--violet)'}">${x.type==='test'?'Test':'Reta'}</strong></button>`).join('');
+      $$('[data-open]').forEach(b=>b.onclick=()=>openSheet(b.dataset.open));
+    }
+    function renderCalendar(){
+      $('#monthTitle').textContent=new Date(calYear,calMonth).toLocaleDateString('en-US',{month:'long',year:'numeric'});
+      const grid=$('#calendarGrid'),first=new Date(calYear,calMonth,1).getDay(),count=new Date(calYear,calMonth+1,0).getDate();
+      grid.innerHTML='';
+      for(let i=0;i<first;i++)grid.insertAdjacentHTML('beforeend','<div></div>');
+      for(let d=1;d<=count;d++){const date=iso(new Date(calYear,calMonth,d));const b=document.createElement('button');b.textContent=d;if(date==='2026-12-24')b.classList.add('today');b.onclick=()=>openSheet(date);grid.appendChild(b)}
+    }
+    function renderHistory(){
+      const logs=Object.values(state.logs).sort((a,b)=>b.date.localeCompare(a.date));
+      $('#historyList').innerHTML=logs.length?logs.map(l=>`<div class="history-row"><div><strong>${l.type==='test'?'Testosterone':'Reta'} · ${l.dose}</strong><small>${short(l.date)} · ${l.site}</small></div><button class="secondary" style="min-height:34px;min-width:58px" data-delete="${l.type}-${l.date}">Delete</button></div>`).join(''):'<div style="color:var(--muted);font-size:12px;text-align:center;padding:12px">No injections logged</div>';
+      $$('[data-delete]').forEach(b=>b.onclick=()=>{delete state.logs[b.dataset.delete];save();renderAll();toast('Entry deleted')});
+    }
+    function renderSettings(){
+      $('#testSetting').value=state.dosages.test;$('#testIntervalSetting').value=state.intervals.test;
+      $('#retaSetting').value=state.dosages.reta;$('#retaIntervalSetting').value=state.intervals.reta;
+    }
+    function renderAll(){renderHome();renderCalendar();renderHistory();renderSettings();calcReconst();calcTest()}
+    function openSheet(date){
+      $('#sheetTitle').textContent=parse(date).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+      const items=scheduleDays(date,date),body=$('#sheetBody');body.innerHTML='';
+      if(!items.length){body.innerHTML='<div class="card" style="text-align:center;color:var(--muted);font-size:12px">No injection scheduled</div>'}
+      items.forEach(x=>{
+        const id=`${x.type}-${date}`,log=state.logs[id],sites=x.type==='test'?TEST_SITES:RETA_SITES,site=log?.site||rotation(x.type).next;
+        body.insertAdjacentHTML('beforeend',`<article class="card ${x.type==='test'?'cyan':'violet'}"><div class="title">${x.name}</div><div class="fields" style="margin-top:10px"><label class="field"><span class="label">Site</span><select id="site-${x.type}">${sites.map(s=>`<option ${s===site?'selected':''}>${s}</option>`).join('')}</select></label><label class="field"><span class="label">Dose</span><input id="dose-${x.type}" value="${log?.dose||x.dose}" /></label></div><button class="primary ${x.type==='reta'?'violet':''}" style="width:100%;margin-top:10px" data-save="${id}">${log?'Save Changes':'Mark Completed'}</button></article>`);
+      });
+      $$('[data-save]').forEach(b=>b.onclick=()=>{const [type]=b.dataset.save.split('-');const date=b.dataset.save.slice(type.length+1);state.logs[b.dataset.save]={date,type,site:$(`#site-${type}`).value,dose:$(`#dose-${type}`).value,timestamp:Date.now()};save();$('#sheet').classList.remove('open');renderAll();toast('Injection logged')});
+      $('#sheet').classList.add('open');
+    }
+    function log(type){
+      const date=nextDue(type),site=rotation(type).next,id=`${type}-${date}`;
+      state.logs[id]={date,type,site,dose:(type==='test'?state.dosages.test:state.dosages.reta)+' units',timestamp:Date.now()};
+      save();renderAll();toast('Dose logged');
+    }
+    function calcReconst(){
+      const mg=+$('#vialMg').value||0,ml=+$('#bacMl').value||0,target=+$('#targetDose').value||0;
+      const doseMg=$('#doseUnit').value==='mcg'?target/1000:target,conc=ml?mg/ml:0,volume=conc?doseMg/conc:0,units=volume*100;
+      $('#concentration').textContent=conc?conc.toFixed(2)+' mg/mL':'—';$('#units').textContent=units?Math.round(units*10)/10+' IU':'—';$('#dosesPerVial').textContent=doseMg?(mg/doseMg).toFixed(1):'—';
+    }
+    function calcTest(){
+      const conc=+$('#testConc').value||0,units=+$('#testUnits').value||0,ml=units/100,mg=ml*conc;
+      $('#testVolume').textContent=ml.toFixed(2)+' mL';$('#testMg').textContent=Math.round(mg*10)/10+' mg';$('#testVialDoses').textContent=ml?(10/ml).toFixed(1):'—';
+    }
+    // Navigation
+    $$('.nav-btn').forEach(b=>b.onclick=()=>{ $$('.nav-btn').forEach(n=>n.classList.toggle('active',n===b)); $$('.view').forEach(v=>v.classList.toggle('active',v.dataset.view===b.dataset.tab)); });
+    $$('[data-go]').forEach(b=>b.onclick=()=>document.querySelector(`[data-tab="${b.dataset.go}"]`).click());
+    $$('[data-log]').forEach(b=>b.onclick=()=>log(b.dataset.log));$$('[data-override]').forEach(b=>b.onclick=()=>openSheet(nextDue(b.dataset.override)));
+    $('#closeSheet').onclick=()=>$('#sheet').classList.remove('open');$('#sheet').onclick=e=>{if(e.target===e.currentTarget)e.currentTarget.classList.remove('open')};
+    $('#prevMonth').onclick=()=>{calMonth--;if(calMonth<0){calMonth=11;calYear--}renderCalendar()};
+    $('#nextMonth').onclick=()=>{calMonth++;if(calMonth>11){calMonth=0;calYear++}renderCalendar()};
+    $$('[data-calc]').forEach(b=>b.onclick=()=>{$$('[data-calc]').forEach(n=>n.classList.toggle('active',n===b));$('#reconstPanel').style.display=b.dataset.calc==='reconst'?'block':'none';$('#dosePanel').style.display=b.dataset.calc==='dose'?'block':'none'});
+    ['vialMg','bacMl','targetDose','doseUnit'].forEach(id=>$('#'+id).oninput=calcReconst);
+    $$('#reconstPresets .preset').forEach(button=>{
+      button.onclick=()=>{
+        $('#vialMg').value=button.dataset.vial;
+        $('#bacMl').value=button.dataset.bac;
+        $('#targetDose').value=button.dataset.dose;
+        $('#doseUnit').value=button.dataset.unit;
+        $$('#reconstPresets .preset').forEach(p=>p.style.borderColor='');
+        button.style.borderColor='var(--violet)';
+        calcReconst();
+        toast('Preset loaded');
+      };
+    });
+    ['testConc','testUnits'].forEach(id=>$('#'+id).oninput=calcTest);
+    $('#syncReta').onclick=()=>{const u=parseFloat($('#units').textContent);if(u>0){state.dosages.reta=u;save();renderAll();toast('Reta dose synced')}};
+    $('#syncTest').onclick=()=>{const u=+$('#testUnits').value;if(u>0){state.dosages.test=u;save();renderAll();toast('Testosterone dose synced')}};
+    $('#saveSettings').onclick=()=>{state.dosages.test=+$('#testSetting').value||16;state.intervals.test=+$('#testIntervalSetting').value||2;state.dosages.reta=+$('#retaSetting').value||.7;state.intervals.reta=+$('#retaIntervalSetting').value||4;save();renderAll();toast('Settings saved')};
+    $('#exportJson').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='injection-tracker-backup.json';a.click();toast('Backup exported')};
+    const installModal=$('#installModal');
+    function openInstallModal(){
+      installModal.classList.add('open');
+      const isiOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+      if(isiOS){
+        $('#installDescription').textContent='Safari supports installing this app directly.';
+        $('#installNowBtn').style.display='none';
+      }else{
+        $('#installNowBtn').style.display=deferredPrompt?'block':'block';
+      }
+    }
+    $('#installBtn').onclick=openInstallModal;
+    $('#installBannerBtn').onclick=openInstallModal;
+    $('#closeInstallModal').onclick=()=>installModal.classList.remove('open');
+    installModal.onclick=e=>{if(e.target===e.currentTarget)installModal.classList.remove('open')};
+    $('#installNowBtn').onclick=async()=>{
+      if(!deferredPrompt){openInstallModal();toast('Use the browser menu to install');return}
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt=null;
+      installModal.classList.remove('open');
+      toast('Install prompt opened');
+    };
+    window.onbeforeinstallprompt=e=>{e.preventDefault();deferredPrompt=e;$('#installBtn').textContent='Install'};
+    if(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone){
+      $('#installBanner').style.display='none';
+    }
+    if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+    renderAll();
+  </script>
+</body>
+</html>
